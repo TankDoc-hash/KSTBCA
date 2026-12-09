@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-kst-dark: #171311;
+  --color-kst-surface: #201a17;
+  --color-kst-cream: #faf4e6;
+  --color-kst-ivory: #fff8e8;
+  --color-kst-red: #dd1110;
+  --color-kst-red-dark: #b80d0c;
+  --color-kst-gold: #eab308;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #171311;
+    color: #fff8e8;
+    scroll-behavior: smooth;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Subtle custom scrollbars for location dropdown */
+.kst-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.kst-scroll::-webkit-scrollbar-track {
+  background: #f5efe1;
+}
+.kst-scroll::-webkit-scrollbar-thumb {
+  background: #cfc4b0;
+  border-radius: 9999px;
+}
