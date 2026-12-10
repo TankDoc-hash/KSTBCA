@@ -1,8 +1,7 @@
-import { ArrowUpRight, Award, Images, Users } from 'lucide-react';
+import { ArrowUpRight, Award, Images } from 'lucide-react';
 import {
   ASSOCIATION_MILESTONES,
   HERITAGE_HIGHLIGHTS,
-  LEADERSHIP_TEAM,
   MISSION_PILLARS,
 } from '../data/kstbcaData';
 
@@ -40,20 +39,31 @@ export function AssociationHistorySection({
               district trials, state squads, and national competition.
             </p>
 
-            {/* Founding Tribute Box */}
+            {/* Founding Tribute Box with Portrait from Brochure */}
             <div className="mt-6 rounded-2xl border-l-4 border-l-[#DD1110] bg-white p-5 shadow-sm">
-              <div className="text-[10px] font-extrabold tracking-[0.16em] text-[#DD1110] uppercase">
-                IN MEMORY OF FOUNDING MEMBER
+              <div className="flex items-start gap-4">
+                <img
+                  src="/images/leadership/dr-abdul-hakeem.jpg"
+                  alt="Dr. Abdul Hakeem — Founding Member of KSTBCA"
+                  className="h-24 w-20 shrink-0 rounded-xl border border-[#171311]/12 object-cover object-top shadow-xs"
+                />
+                <div>
+                  <div className="text-[10px] font-extrabold tracking-[0.16em] text-[#DD1110] uppercase">
+                    IN MEMORY OF FOUNDING MEMBER
+                  </div>
+                  <h3 className="mt-1 font-display text-2xl font-extrabold tracking-wide text-[#171311] uppercase">
+                    DR. ABDUL HAKEEM
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#5A5147]">
+                    Dr. Abdul Hakeem was a founding member of KSTBCA whose work
+                    helped grow Tennis Ball Cricket and create opportunities for
+                    grassroots talent across Karnataka.
+                  </p>
+                </div>
               </div>
-              <h3 className="mt-1 font-display text-2xl font-extrabold tracking-wide text-[#171311] uppercase">
-                DR. ABDUL HAKEEM
-              </h3>
-              <p className="mt-2 text-xs leading-relaxed text-[#5A5147]">
-                Dr. Abdul Hakeem was a founding member of KSTBCA whose work
-                helped grow Tennis Ball Cricket and create opportunities for
-                grassroots talent across Karnataka. Our flagship National T10
-                Federation Cup honours his legacy and carries the mission
-                forward for the next generation.
+              <p className="mt-3 border-t border-[#171311]/8 pt-2.5 text-xs font-medium italic text-[#DD1110]">
+                Honouring his contribution. Creating opportunities for the next
+                generation.
               </p>
             </div>
           </div>
@@ -150,31 +160,21 @@ export function AssociationHistorySection({
           ))}
         </div>
 
-        {/* Leadership Bar + Photo Gallery CTA */}
-        <div className="mt-10 flex flex-col justify-between gap-6 rounded-2xl bg-[#171311] p-6 text-[#FFF8E8] lg:flex-row lg:items-center">
+        {/* Photo Gallery Archive CTA Banner */}
+        <div className="mt-10 flex flex-col justify-between gap-5 rounded-2xl bg-[#171311] p-6 text-[#FFF8E8] sm:flex-row sm:items-center">
           <div>
-            <div className="inline-flex items-center gap-2 text-[10px] font-bold tracking-[0.16em] text-[#EAB308] uppercase">
-              <Users className="h-3.5 w-3.5" />
-              <span>KSTBCA LEADERSHIP</span>
+            <div className="text-[10px] font-bold tracking-[0.16em] text-[#EAB308] uppercase">
+              KSTBCA PHOTO ARCHIVE · SINCE 2013
             </div>
-            <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2.5">
-              {LEADERSHIP_TEAM.map((member) => (
-                <div key={`${member.name}-${member.role}`}>
-                  <div className="font-display text-base font-extrabold tracking-wide text-[#FFF8E8] uppercase">
-                    {member.name}
-                  </div>
-                  <div className="text-[10px] font-semibold tracking-[0.1em] text-[#EAB308] uppercase">
-                    {member.role}
-                  </div>
-                </div>
-              ))}
+            <div className="mt-1 font-display text-2xl font-extrabold tracking-wide text-[#FFF8E8] uppercase">
+              EXPLORE TOURNAMENTS, TROPHIES &amp; PRESS HIGHLIGHTS
             </div>
           </div>
 
           <button
             type="button"
             onClick={onOpenGallery}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-2.5 self-start rounded-full bg-[#FFF8E8] py-2.5 pr-2.5 pl-5 font-display text-xs font-extrabold tracking-[0.12em] text-[#171311] uppercase shadow-md transition-all hover:bg-white lg:self-center"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-2.5 self-start rounded-full bg-[#FFF8E8] py-2.5 pr-2.5 pl-5 font-display text-xs font-extrabold tracking-[0.12em] text-[#171311] uppercase shadow-md transition-all hover:bg-white sm:self-center"
           >
             <Images className="h-4 w-4 text-[#DD1110]" />
             <span>VIEW PHOTO GALLERY</span>

@@ -13,8 +13,8 @@ interface HeaderProps {
 
 const SECTION_LINKS = [
   { label: 'HOME', id: 'home' },
-  { label: 'DIVISIONS', id: 'divisions' },
-  { label: 'FEDERATION CUP', id: 'tournament' },
+  { label: 'CHAMPIONSHIP', id: 'tournament' },
+  { label: 'CORE TEAM', id: 'leadership' },
   { label: 'HISTORY', id: 'history' },
   { label: 'FAQS', id: 'faqs' },
 ];
@@ -45,7 +45,7 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-50 px-3 pt-3 sm:px-6">
-      <div className="mx-auto max-w-6xl rounded-2xl border border-[#FFF8E8]/10 bg-[#1B1613]/92 px-4 py-2.5 shadow-[0_12px_36px_rgba(0,0,0,0.45)] backdrop-blur-md sm:px-5">
+      <div className="mx-auto max-w-6xl rounded-2xl border border-[#FFF8E8]/10 bg-[#1B1613]/92 px-4 py-2 shadow-[0_12px_36px_rgba(0,0,0,0.45)] backdrop-blur-md sm:px-5">
         <div className="flex items-center justify-between gap-4">
           <button
             type="button"
@@ -55,8 +55,8 @@ export function Header({
           >
             <img
               src="/images/kstbca-logo.png"
-              alt="KSTBCA Emblem"
-              className="h-9 w-9 rounded-full border border-[#EAB308]/40 object-cover shadow-sm transition-transform duration-200 group-hover:scale-105"
+              alt="KSTBCA Official Emblem"
+              className="h-14 w-14 shrink-0 object-contain drop-shadow-md transition-transform duration-200 group-hover:scale-105 sm:h-16 sm:w-16"
             />
             <div className="leading-none">
               <div className="font-display text-lg font-extrabold tracking-wider text-[#FFF8E8]">

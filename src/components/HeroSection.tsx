@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowUpRight, Award, MapPin, ShieldCheck } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Award, MapPin, ShieldCheck, Trophy } from 'lucide-react';
+import { OFFICIAL_TOURNAMENT_NAME } from '../data/kstbcaData';
 import { trackEvent } from '../utils/analytics';
 
 interface HeroSectionProps {
@@ -24,8 +25,8 @@ export function HeroSection({ onRegisterClick }: HeroSectionProps) {
         </div>
 
         <div className="relative z-10 px-6 py-8 sm:px-10 sm:py-12 lg:px-12 lg:py-14">
-          {/* Top Badges Row */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Top Official Association & Championship Banner */}
+          <div className="flex flex-col items-start gap-2.5">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#FFF8E8]/15 bg-[#171311]/80 px-3.5 py-1.5 backdrop-blur-sm">
               <span className="h-2 w-2 rounded-full bg-[#DD1110]" />
               <span className="text-[10px] font-bold tracking-[0.16em] text-[#FFF8E8]/90 uppercase">
@@ -33,15 +34,16 @@ export function HeroSection({ onRegisterClick }: HeroSectionProps) {
               </span>
             </div>
 
-            <div className="inline-flex items-center rounded-full border border-[#EAB308]/25 bg-[#171311]/75 px-3.5 py-1.5 backdrop-blur-sm">
-              <span className="text-[10px] font-semibold tracking-[0.14em] text-[#EAB308] uppercase">
-                FEDERATION CUP · 26–29 DEC 2026 · BENGALURU
+            <div className="inline-flex max-w-3xl items-start gap-2 rounded-2xl border border-[#EAB308]/35 bg-[#171311]/85 px-4 py-2 backdrop-blur-sm">
+              <Trophy className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#EAB308]" />
+              <span className="text-[10px] leading-snug font-bold tracking-[0.12em] text-[#EAB308] uppercase sm:text-[11px]">
+                OFFICIAL SELECTION TRIALS FOR: {OFFICIAL_TOURNAMENT_NAME}
               </span>
             </div>
           </div>
 
           {/* Headline & Primary Copy */}
-          <div className="mt-8 max-w-2xl sm:mt-10">
+          <div className="mt-7 max-w-2xl sm:mt-9">
             <h1 className="font-display text-5xl leading-[0.94] font-extrabold tracking-tight text-[#FFF8E8] uppercase sm:text-6xl lg:text-[74px]">
               REPRESENT{' '}
               <span className="text-[#DD1110] italic">KARNATAKA</span> IN
@@ -49,9 +51,14 @@ export function HeroSection({ onRegisterClick }: HeroSectionProps) {
               TENNIS BALL CRICKET.
             </h1>
 
-            <p className="mt-5 max-w-lg text-sm leading-relaxed text-[#FFF8E8]/80 sm:text-base">
-              Showcase your skills in the official KSTBCA selection trials. Earn
-              your place in city and state Tennis Ball Cricket squads.
+            <p className="mt-5 max-w-xl text-sm leading-relaxed text-[#FFF8E8]/80 sm:text-base">
+              Register for the official KSTBCA selection trials to earn your
+              place in the Karnataka State squads competing in the{' '}
+              <strong className="text-[#FFF8E8]">
+                Dr. Abdul Hakeem Memorial T10 TBCAI Men&apos;s Senior Federation
+                Cup Championship 2026 &amp; Under-17 Boys and Girls Championships
+              </strong>
+              .
             </p>
 
             {/* Primary CTA Buttons */}
@@ -71,13 +78,13 @@ export function HeroSection({ onRegisterClick }: HeroSectionProps) {
               </button>
 
               <a
-                href="#how-it-works"
+                href="#tournament"
                 onClick={() =>
                   trackEvent('cta_click', { location: 'hero_how_it_works' })
                 }
                 className="inline-flex items-center gap-2 rounded-full border border-[#FFF8E8]/20 bg-[#171311]/60 px-5 py-3 font-display text-xs font-bold tracking-[0.12em] text-[#FFF8E8] uppercase backdrop-blur-sm transition-colors hover:border-[#FFF8E8]/40 hover:bg-[#FFF8E8]/10"
               >
-                <span>HOW TRIALS WORK</span>
+                <span>ABOUT THE CHAMPIONSHIP</span>
                 <ArrowDown className="h-3.5 w-3.5 text-[#EAB308]" />
               </a>
             </div>
@@ -88,13 +95,13 @@ export function HeroSection({ onRegisterClick }: HeroSectionProps) {
             <div className="max-w-xl">
               <p className="text-xs leading-relaxed text-[#FFF8E8]/75 sm:text-sm">
                 Open to Men&apos;s Senior, U-17 Boys, and U-17 Girls Tennis Ball
-                Cricketers across all districts of Karnataka.
+                Cricketers across Karnataka.
               </p>
 
               <div className="mt-4 flex flex-wrap gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFF8E8]/15 bg-[#171311]/70 px-3 py-1.5 text-[11px] font-medium text-[#FFF8E8]/85">
                   <MapPin className="h-3.5 w-3.5 text-[#EAB308]" />
-                  Bengaluru &amp; District Trials
+                  Bengaluru &amp; Karnataka District Trials
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFF8E8]/15 bg-[#171311]/70 px-3 py-1.5 text-[11px] font-medium text-[#FFF8E8]/85">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#EAB308]" />
@@ -102,7 +109,7 @@ export function HeroSection({ onRegisterClick }: HeroSectionProps) {
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFF8E8]/15 bg-[#171311]/70 px-3 py-1.5 text-[11px] font-medium text-[#FFF8E8]/85">
                   <Award className="h-3.5 w-3.5 text-[#EAB308]" />
-                  National T10 Pathway
+                  Live Broadcast on FanCode
                 </span>
               </div>
             </div>

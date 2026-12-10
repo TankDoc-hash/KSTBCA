@@ -1,9 +1,15 @@
 /**
  * KSTBCA Selection Trials — Complete Google Apps Script (Code.gs)
  *
+ * Tracks ALL 17 fields in dedicated columns:
+ * Reference ID | Submitted At (IST) | Full Name | Mobile Number | Date of Birth |
+ * Location | Trial Date | Selection Category | Playing Position | Email Address |
+ * Parent/Guardian Name | Parent/Guardian Phone | Guardian Consent | Privacy Consent |
+ * Source | Payment Status | UPI ID / Transaction Ref
+ *
  * Step 1: Paste this entire script into Extensions → Apps Script → Code.gs and Save.
- * Step 2: Select "setupSheet" in the toolbar dropdown and click Run (authorize when prompted).
- *         This immediately creates & formats the "Registrations" tab in your Google Sheet.
+ * Step 2: Select "setupSheet" in the toolbar dropdown and click Run (authorize if prompted).
+ *         This creates or upgrades the "Registrations" header row safely without touching existing rows.
  * Step 3: Click Deploy → Manage deployments → Edit (pencil) → Version: New version
  *         → Execute as: Me → Who has access: Anyone → Deploy.
  */
@@ -17,7 +23,7 @@ var HEADERS = [
   'Mobile Number',
   'Date of Birth',
   'Location',
-  'Other Location',
+  'Trial Date',
   'Selection Category',
   'Playing Position',
   'Email Address',
@@ -26,15 +32,17 @@ var HEADERS = [
   'Guardian Consent',
   'Privacy Consent',
   'Source',
+  'Payment Status',
+  'UPI ID / Transaction Ref',
 ];
 
 /**
- * Run this once manually from the Apps Script toolbar to authorize
- * permissions and create the formatted "Registrations" tab right away.
+ * Run this once from the Apps Script toolbar to authorize permissions
+ * and create/upgrade the formatted "Registrations" tab right away.
  */
 function setupSheet() {
   var sheet = getOrCreateSheet_();
-  Logger.log('Ready! Sheet "' + sheet.getName() + '" is configured.');
+  Logger.log('Ready! Sheet "' + sheet.getName() + '" has ' + HEADERS.length + ' columns configured.');
 }
 
 function getOrCreateSheet_() {
@@ -45,9 +53,18 @@ function getOrCreateSheet_() {
     sheet = ss.insertSheet(SHEET_NAME);
   }
 
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(HEADERS);
+  // Create headers if empty, or safely upgrade Row 1 in place (adds new columns without shifting existing rows)
+  var needsHeaderSync = sheet.getLastRow() === 0 || sheet.getLastColumn() < HEADERS.length;
+  if (!needsHeaderSync) {
+    var col7 = sheet.getRange(1, 7).getValue();
+    if (col7 !== 'Trial Date') {
+      needsHeaderSync = true;
+    }
+  }
+
+  if (needsHeaderSync) {
     var headerRange = sheet.getRange(1, 1, 1, HEADERS.length);
+    headerRange.setValues([HEADERS]);
     headerRange.setFontWeight('bold');
     headerRange.setBackground('#171311');
     headerRange.setFontColor('#FFF8E8');
@@ -69,6 +86,7 @@ function doGet() {
     ok: true,
     service: 'KSTBCA Trial Registration Webhook',
     sheet: SHEET_NAME,
+    columns: HEADERS.length,
   });
 }
 
@@ -95,6 +113,10 @@ function doPost(e) {
       '-' +
       Math.floor(10 + Math.random() * 90);
 
+    var trialDateValue = data.trialDate || data.otherLocation || 'TBD';
+    var paymentStatusValue = data.paymentStatus || 'QR Payment Completed';
+    var upiRefValue = data.upiReference || data.paymentReference || '';
+
     sheet.appendRow([
       refId,
       istTimestamp,
@@ -102,7 +124,7 @@ function doPost(e) {
       data.mobileNumber || '',
       data.dateOfBirth || '',
       data.currentLocation || '',
-      data.otherLocation || '',
+      trialDateValue,
       data.selectionCategory || '',
       data.playingPosition || '',
       data.emailAddress || '',
@@ -111,6 +133,8 @@ function doPost(e) {
       data.parentGuardianConsent ? 'Yes' : 'No',
       data.privacyConsent ? 'Yes' : 'No',
       data.source || 'kstbca-landing-page',
+      paymentStatusValue,
+      upiRefValue,
     ]);
 
     return jsonResponse_({

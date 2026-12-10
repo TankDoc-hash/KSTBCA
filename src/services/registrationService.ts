@@ -6,6 +6,7 @@ export interface PlayerRegistrationPayload {
   mobileNumber: string;
   currentLocation: string;
   otherLocation: string;
+  trialDate: string;
   selectionCategory: SelectionCategory;
   dateOfBirth: string;
   playingPosition: PlayingPosition;
@@ -14,6 +15,8 @@ export interface PlayerRegistrationPayload {
   parentGuardianPhone: string;
   parentGuardianConsent: boolean;
   privacyConsent: boolean;
+  paymentStatus: string;
+  upiReference: string;
   source: string;
 }
 

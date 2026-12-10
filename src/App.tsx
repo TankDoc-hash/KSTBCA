@@ -9,6 +9,7 @@ import { Footer } from './components/Footer';
 import { GalleryPage } from './components/GalleryPage';
 import { Header, type ActivePage } from './components/Header';
 import { HeroSection } from './components/HeroSection';
+import { LeadershipSection } from './components/LeadershipSection';
 import { OpportunityPathway } from './components/OpportunityPathway';
 import { RegistrationForm } from './components/RegistrationForm';
 import { TournamentSection } from './components/TournamentSection';
@@ -67,11 +68,6 @@ export function App() {
 
   const scrollToRegister = () => navigateToSection('register');
 
-  const handleApplyDivision = (category: SelectionCategory) => {
-    setSelectedCategory(category);
-    scrollToRegister();
-  };
-
   return (
     <div className="min-h-screen bg-[#171311] text-[#FFF8E8]">
       <Header
@@ -100,9 +96,11 @@ export function App() {
 
           <TrialFormatSection />
 
-          <DivisionsAndHeritageSection onApplyDivision={handleApplyDivision} />
+          <DivisionsAndHeritageSection />
 
           <TournamentSection onRegisterClick={scrollToRegister} />
+
+          <LeadershipSection />
 
           <AssociationHistorySection onOpenGallery={openGallery} />
 

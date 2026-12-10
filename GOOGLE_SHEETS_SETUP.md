@@ -24,7 +24,7 @@ VITE_REGISTRATION_ENDPOINT=https://script.google.com/macros/s/YOUR_SCRIPT_ID/exe
 
 ## Stored Columns (`Registrations` Tab)
 
-`Reference ID | Submitted At (IST) | Full Name | Mobile Number | Date of Birth | Location | Other Location | Selection Category | Playing Position | Email Address | Parent/Guardian Name | Parent/Guardian Phone | Guardian Consent | Privacy Consent | Source`
+`Reference ID | Submitted At (IST) | Full Name | Mobile Number | Date of Birth | Location | Trial Date | Selection Category | Playing Position | Email Address | Parent/Guardian Name | Parent/Guardian Phone | Guardian Consent | Privacy Consent | Source | Payment Status | UPI ID / Transaction Ref`
 
 ## Notes on CORS
 

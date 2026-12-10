@@ -1,13 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
+  ArrowLeft,
+  Calendar,
+  Check,
   CheckCircle2,
+  Clock,
+  Copy,
+  Download,
   Info,
   Loader2,
+  QrCode,
   ShieldAlert,
   UserCheck,
+  X,
 } from 'lucide-react';
 import {
+  BENGALURU_TRIAL_DATES,
   OFFICIAL_CONTACT,
   PLAYING_POSITIONS,
   SELECTION_CATEGORIES,
@@ -32,7 +41,7 @@ interface FormErrors {
   mobileNumber?: string;
   dateOfBirth?: string;
   currentLocation?: string;
-  otherLocation?: string;
+  trialDate?: string;
   selectionCategory?: string;
   emailAddress?: string;
   parentGuardianName?: string;
@@ -50,7 +59,7 @@ export function RegistrationForm({
   const [mobileNumber, setMobileNumber] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [currentLocation, setCurrentLocation] = useState('');
-  const [otherLocation, setOtherLocation] = useState('');
+  const [trialDate, setTrialDate] = useState('');
   const [category, setCategory] = useState<SelectionCategory | ''>(selectedCategory);
   const [playingPosition, setPlayingPosition] = useState<PlayingPosition>('');
   const [emailAddress, setEmailAddress] = useState('');
@@ -60,9 +69,13 @@ export function RegistrationForm({
   const [privacyConsent, setPrivacyConsent] = useState(false);
 
   const [errors, setErrors] = useState<FormErrors>({});
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [upiReference, setUpiReference] = useState('');
+  const [upiError, setUpiError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmedRefId, setConfirmedRefId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState(false);
 
   useEffect(() => {
     if (selectedCategory) {
@@ -71,8 +84,40 @@ export function RegistrationForm({
     }
   }, [selectedCategory]);
 
+  useEffect(() => {
+    if (!showPaymentModal) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isSubmitting) {
+        setShowPaymentModal(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showPaymentModal, isSubmitting]);
+
   const isMinorDivision = category === 'U-17 Boys' || category === 'U-17 Girls';
-  const isOtherLocation = currentLocation === 'Other (Specify)';
+  const isBengaluru = currentLocation === 'Bengaluru';
+  const effectiveTrialDate = isBengaluru ? trialDate : currentLocation ? 'TBD' : '';
+
+  const handleLocationChange = (loc: string) => {
+    setCurrentLocation(loc);
+    setErrors((prev) => ({
+      ...prev,
+      currentLocation: undefined,
+      trialDate: undefined,
+    }));
+    if (loc === 'Bengaluru') {
+      // Let player explicitly choose Sunday 13th Dec or Sunday 20th Dec
+      setTrialDate((prev) =>
+        BENGALURU_TRIAL_DATES.includes(prev) ? prev : '',
+      );
+    } else if (loc) {
+      setTrialDate('TBD');
+    } else {
+      setTrialDate('');
+    }
+  };
 
   const handleQuickCategory = (cat: SelectionCategory) => {
     setCategory(cat);
@@ -94,10 +139,10 @@ export function RegistrationForm({
       next.dateOfBirth = 'Please select your date of birth.';
     }
     if (!currentLocation) {
-      next.currentLocation = 'Please select your district or city.';
+      next.currentLocation = 'Please select your location.';
     }
-    if (isOtherLocation && otherLocation.trim().length < 2) {
-      next.otherLocation = 'Please specify your town or district.';
+    if (isBengaluru && !BENGALURU_TRIAL_DATES.includes(trialDate)) {
+      next.trialDate = 'Please select your preferred Bengaluru trial date.';
     }
     if (!category) {
       next.selectionCategory = 'Please select a trial category.';
@@ -126,9 +171,10 @@ export function RegistrationForm({
     return next;
   };
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleProceedToPayment = (event: FormEvent) => {
     event.preventDefault();
     setSubmitError(null);
+    setUpiError(null);
 
     const validationErrors = validate();
     setErrors(validationErrors);
@@ -138,15 +184,44 @@ export function RegistrationForm({
 
     if (!category) return;
 
+    trackEvent('registration_pay_now_open', {
+      category,
+      location: currentLocation,
+      trialDate: effectiveTrialDate,
+    });
+    setShowPaymentModal(true);
+  };
+
+  const handleConfirmPaymentAndSubmit = async () => {
+    if (!category || isSubmitting) return;
+
+    const cleanUpi = upiReference.trim();
+    if (cleanUpi.length < 3) {
+      setUpiError(
+        'Please enter your UPI ID or UPI Transaction ID / UTR after completing payment.',
+      );
+      return;
+    }
+
+    setUpiError(null);
+    setSubmitError(null);
     setIsSubmitting(true);
-    trackEvent('registration_submit_attempt', { category });
+    trackEvent('registration_submit_attempt', {
+      category,
+      location: currentLocation,
+      trialDate: effectiveTrialDate,
+    });
+
+    const sourceTag = `kstbca-landing-page | Date: ${effectiveTrialDate} | Paid via QR | UPI: ${cleanUpi}`;
 
     const payload: PlayerRegistrationPayload = {
       submittedAt: new Date().toISOString(),
       fullName: fullName.trim(),
       mobileNumber: `+91${mobileNumber.replace(/\D/g, '')}`,
       currentLocation,
-      otherLocation: isOtherLocation ? otherLocation.trim() : '',
+      // Also populated with effectiveTrialDate for seamless backwards compatibility with existing Sheet column 7
+      otherLocation: effectiveTrialDate,
+      trialDate: effectiveTrialDate,
       selectionCategory: category,
       dateOfBirth,
       playingPosition,
@@ -157,15 +232,24 @@ export function RegistrationForm({
         : '',
       parentGuardianConsent: isMinorDivision ? parentGuardianConsent : false,
       privacyConsent,
-      source: 'kstbca-landing-page',
+      paymentStatus: 'QR Payment Completed',
+      upiReference: cleanUpi,
+      source: sourceTag,
     };
 
     const result = await submitPlayerRegistration(payload);
     setIsSubmitting(false);
 
     if (result.ok) {
-      trackEvent('registration_submit_success', { category });
-      setConfirmedRefId(result.referenceId ?? 'KSTBCA-CONFIRMED');
+      trackEvent('registration_submit_success', {
+        category,
+        location: currentLocation,
+        trialDate: effectiveTrialDate,
+      });
+      setShowPaymentModal(false);
+      setConfirmedRefId(
+        result.referenceId ?? `KSTBCA-${Date.now().toString().slice(-6)}`,
+      );
     } else {
       trackEvent('registration_submit_error', {
         category,
@@ -177,21 +261,36 @@ export function RegistrationForm({
     }
   };
 
+  const handleCopyUniqueId = async () => {
+    if (!confirmedRefId) return;
+    try {
+      await navigator.clipboard.writeText(confirmedRefId);
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 2000);
+    } catch {
+      // Clipboard API may be unavailable on non-HTTPS origins
+    }
+  };
+
   const resetForm = () => {
     setFullName('');
     setMobileNumber('');
     setDateOfBirth('');
     setCurrentLocation('');
-    setOtherLocation('');
+    setTrialDate('');
     setPlayingPosition('');
     setEmailAddress('');
     setParentGuardianName('');
     setParentGuardianPhone('');
     setParentGuardianConsent(false);
     setPrivacyConsent(false);
+    setUpiReference('');
+    setUpiError(null);
+    setShowPaymentModal(false);
     setErrors({});
     setSubmitError(null);
     setConfirmedRefId(null);
+    setCopiedId(false);
   };
 
   return (
@@ -212,9 +311,12 @@ export function RegistrationForm({
           </h2>
 
           <p className="mt-4 text-sm leading-relaxed text-[#4F473E] sm:text-base">
-            Register for the official KSTBCA Tennis Ball Cricket (T10) selection
-            trials. Your opportunity to represent Bengaluru and Karnataka starts
-            here.
+            Register for the official KSTBCA selection trials for the{' '}
+            <strong className="text-[#171311]">
+              Dr. Abdul Hakeem Memorial T10 TBCAI Men&apos;s Senior Federation
+              Cup Championship 2026 &amp; Under-17 Boys and Girls Championships
+            </strong>
+            .
           </p>
 
           {/* Dark Info Callout */}
@@ -228,8 +330,7 @@ export function RegistrationForm({
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-[#FFF8E8]/75">
               This registration is exclusively for Tennis Ball Cricket (T10)
-              trials conducted by KSTBCA — open to players across all Karnataka
-              districts.
+              trials conducted by KSTBCA — open to players across Karnataka.
             </p>
           </div>
 
@@ -284,26 +385,79 @@ export function RegistrationForm({
                   <CheckCircle2 className="h-8 w-8" />
                 </div>
                 <h3 className="mt-4 font-display text-3xl font-extrabold tracking-wide text-[#171311] uppercase">
-                  REGISTRATION RECEIVED!
+                  REGISTRATION CONFIRMED!
                 </h3>
                 <p className="mx-auto mt-2 max-w-md text-sm text-[#5A5147]">
                   Thank you, <strong className="text-[#171311]">{fullName}</strong>.
-                  Your KSTBCA selection trial registration for{' '}
-                  <strong className="text-[#171311]">{category}</strong> has been
-                  recorded.
+                  Your KSTBCA selection trial registration has been recorded.
                 </p>
-                <div className="mx-auto mt-5 inline-flex flex-col rounded-xl border border-[#171311]/10 bg-[#FAF4E6] px-6 py-3">
+
+                <div className="mx-auto mt-5 inline-flex flex-col items-center rounded-xl border border-[#171311]/12 bg-[#FAF4E6] px-6 py-4">
                   <span className="text-[10px] font-bold tracking-[0.16em] text-[#5A5147] uppercase">
-                    REFERENCE ID
+                    YOUR UNIQUE REGISTRATION ID
                   </span>
-                  <span className="mt-0.5 font-display text-2xl font-extrabold tracking-wider text-[#DD1110]">
+                  <span className="mt-1 font-display text-2xl font-extrabold tracking-wider text-[#DD1110] sm:text-3xl">
                     {confirmedRefId}
                   </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyUniqueId}
+                    className="mt-2.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#171311]/15 bg-white px-3.5 py-1 text-[11px] font-bold text-[#171311] transition-colors hover:border-[#DD1110] hover:text-[#DD1110]"
+                  >
+                    {copiedId ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        <span className="text-emerald-700">COPIED!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>COPY UNIQUE ID</span>
+                      </>
+                    )}
+                  </button>
                 </div>
-                <p className="mx-auto mt-5 max-w-md text-xs leading-relaxed text-[#5A5147]">
-                  Official trial dates, ground venue, and reporting instructions
-                  will be sent to <strong>+91 {mobileNumber}</strong>.
+
+                {/* Recorded Summary Grid */}
+                <div className="mx-auto mt-5 grid max-w-md grid-cols-2 gap-2.5 rounded-xl border border-[#171311]/10 bg-[#FAF4E6]/50 p-3.5 text-left text-xs">
+                  <div>
+                    <div className="text-[10px] font-bold tracking-wider text-[#6B6156] uppercase">
+                      CATEGORY
+                    </div>
+                    <div className="mt-0.5 font-bold text-[#171311]">{category}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold tracking-wider text-[#6B6156] uppercase">
+                      LOCATION
+                    </div>
+                    <div className="mt-0.5 font-bold text-[#171311]">
+                      {currentLocation}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold tracking-wider text-[#6B6156] uppercase">
+                      TRIAL DATE
+                    </div>
+                    <div className="mt-0.5 font-bold text-[#171311]">
+                      {effectiveTrialDate}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold tracking-wider text-[#6B6156] uppercase">
+                      UPI ID / UTR
+                    </div>
+                    <div className="mt-0.5 truncate font-bold text-[#171311]">
+                      {upiReference.trim()}
+                    </div>
+                  </div>
+                </div>
+
+                <p className="mx-auto mt-4 max-w-md text-xs leading-relaxed text-[#5A5147]">
+                  Please save or screenshot your <strong>Unique Registration ID</strong>{' '}
+                  along with your payment receipt. Official venue and reporting
+                  instructions will be sent to <strong>+91 {mobileNumber}</strong>.
                 </p>
+
                 <button
                   type="button"
                   onClick={resetForm}
@@ -320,17 +474,21 @@ export function RegistrationForm({
                       TRIAL REGISTRATION FORM
                     </h3>
                     <p className="mt-0.5 text-xs text-[#6B6156]">
-                      Takes less than 60 seconds to apply.
+                      Fill your details, choose your trial date, scan &amp; pay via QR, and get your Unique Registration ID.
                     </p>
                   </div>
                   <img
                     src="/images/kstbca-logo.png"
-                    alt="KSTBCA Crest"
-                    className="h-10 w-10 shrink-0 rounded-full border border-[#EAB308]/40 object-cover"
+                    alt="KSTBCA Official Crest"
+                    className="h-14 w-14 shrink-0 object-contain"
                   />
                 </div>
 
-                <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+                <form
+                  onSubmit={handleProceedToPayment}
+                  noValidate
+                  className="mt-6 space-y-4"
+                >
                   {/* Full Name */}
                   <div>
                     <label
@@ -431,21 +589,14 @@ export function RegistrationForm({
                     </div>
                   </div>
 
-                  {/* Current Location */}
+                  {/* Location */}
                   <div>
                     <label className="mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-[#171311] uppercase">
-                      CURRENT LOCATION (DISTRICT / CITY){' '}
-                      <span className="text-[#DD1110]">*</span>
+                      LOCATION <span className="text-[#DD1110]">*</span>
                     </label>
                     <SearchableLocationSelect
                       value={currentLocation}
-                      onChange={(loc) => {
-                        setCurrentLocation(loc);
-                        setErrors((prev) => ({
-                          ...prev,
-                          currentLocation: undefined,
-                        }));
-                      }}
+                      onChange={handleLocationChange}
                       hasError={Boolean(errors.currentLocation)}
                     />
                     {errors.currentLocation && (
@@ -455,40 +606,94 @@ export function RegistrationForm({
                     )}
                   </div>
 
-                  {isOtherLocation && (
-                    <div>
-                      <label
-                        htmlFor="otherLocation"
-                        className="mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-[#171311] uppercase"
-                      >
-                        SPECIFY YOUR LOCATION{' '}
-                        <span className="text-[#DD1110]">*</span>
-                      </label>
-                      <input
-                        id="otherLocation"
-                        type="text"
-                        value={otherLocation}
-                        onChange={(e) => {
-                          setOtherLocation(e.target.value);
-                          setErrors((prev) => ({
-                            ...prev,
-                            otherLocation: undefined,
-                          }));
-                        }}
-                        placeholder="Enter your city / taluk / district"
-                        className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-[#171311] placeholder-[#8C8275] focus:ring-2 focus:ring-[#DD1110]/20 focus:outline-none ${
-                          errors.otherLocation
-                            ? 'border-[#DD1110]'
-                            : 'border-[#171311]/15 focus:border-[#DD1110]'
-                        }`}
-                      />
-                      {errors.otherLocation && (
-                        <p className="mt-1 text-xs text-[#DD1110]">
-                          {errors.otherLocation}
-                        </p>
-                      )}
-                    </div>
-                  )}
+                  {/* Selection Trial Date (Dynamic based on Location) */}
+                  <div>
+                    <label className="mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-[#171311] uppercase">
+                      SELECTION TRIAL DATE{' '}
+                      <span className="text-[#DD1110]">*</span>
+                    </label>
+
+                    {!currentLocation ? (
+                      <div className="flex items-center gap-2.5 rounded-lg border border-dashed border-[#171311]/20 bg-[#FAF4E6]/50 px-3.5 py-2.5 text-xs text-[#6B6156]">
+                        <Calendar className="h-4 w-4 shrink-0 text-[#8C8275]" />
+                        <span>
+                          Select a location above to view available selection trial
+                          dates.
+                        </span>
+                      </div>
+                    ) : isBengaluru ? (
+                      <div>
+                        <div className="grid gap-2.5 sm:grid-cols-2">
+                          {BENGALURU_TRIAL_DATES.map((dateOption) => {
+                            const selected = trialDate === dateOption;
+                            return (
+                              <button
+                                key={dateOption}
+                                type="button"
+                                onClick={() => {
+                                  setTrialDate(dateOption);
+                                  setErrors((prev) => ({
+                                    ...prev,
+                                    trialDate: undefined,
+                                  }));
+                                }}
+                                className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-left transition-all ${
+                                  selected
+                                    ? 'border-[#DD1110] bg-[#DD1110]/8 text-[#171311] ring-1 ring-[#DD1110]/30'
+                                    : errors.trialDate
+                                      ? 'border-[#DD1110]/60 bg-white text-[#171311] hover:border-[#DD1110]'
+                                      : 'border-[#171311]/15 bg-white text-[#171311] hover:border-[#DD1110]/50 hover:bg-[#FAF4E6]/50'
+                                }`}
+                              >
+                                <span className="flex items-center gap-2.5">
+                                  <Calendar
+                                    className={`h-4 w-4 shrink-0 ${
+                                      selected ? 'text-[#DD1110]' : 'text-[#5A5147]'
+                                    }`}
+                                  />
+                                  <span className="text-xs font-bold sm:text-sm">
+                                    {dateOption}
+                                  </span>
+                                </span>
+                                <span
+                                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                                    selected
+                                      ? 'border-[#DD1110] bg-[#DD1110] text-white'
+                                      : 'border-[#171311]/25'
+                                  }`}
+                                >
+                                  {selected && <Check className="h-2.5 w-2.5" />}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {errors.trialDate && (
+                          <p className="mt-1 text-xs text-[#DD1110]">
+                            {errors.trialDate}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between gap-3 rounded-lg border border-[#EAB308]/45 bg-[#FAF4E6] px-3.5 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <Clock className="h-4 w-4 shrink-0 text-[#B58105]" />
+                          <div>
+                            <div className="text-xs font-bold text-[#171311] sm:text-sm">
+                              TBD (To Be Decided)
+                            </div>
+                            <div className="text-[11px] text-[#5A5147]">
+                              Official trial date for {currentLocation} will be
+                              announced soon &amp; shared on your mobile.
+                            </div>
+                          </div>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-[#171311] px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-[#EAB308] uppercase">
+                          TBD
+                        </span>
+                      </div>
+                    )}
+                  </div>
 
                   {/* Selection Category + Playing Position */}
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -731,56 +936,183 @@ export function RegistrationForm({
                     )}
                   </div>
 
-                  {/* Submission Error Banner */}
-                  {submitError && (
-                    <div
-                      role="alert"
-                      className="flex items-start gap-2.5 rounded-xl border border-[#DD1110]/25 bg-[#DD1110]/5 p-3.5 text-xs leading-relaxed text-[#8E0B0B]"
-                    >
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DD1110]" />
-                      <div>
-                        <p className="font-semibold">{submitError}</p>
-                        <p className="mt-1 text-[#5A5147]">
-                          Official KSTBCA Helpdesk:{' '}
-                          <a
-                            href={OFFICIAL_CONTACT.phoneHref}
-                            className="font-semibold text-[#171311] underline"
-                          >
-                            {OFFICIAL_CONTACT.phone}
-                          </a>{' '}
-                          ·{' '}
-                          <a
-                            href={OFFICIAL_CONTACT.emailHref}
-                            className="font-semibold text-[#171311] underline"
-                          >
-                            {OFFICIAL_CONTACT.email}
-                          </a>
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Submit Button */}
+                  {/* Pay Now Button */}
                   <button
                     type="submit"
-                    disabled={isSubmitting}
-                    className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#DD1110] px-6 py-3.5 font-display text-base font-extrabold tracking-[0.12em] text-white uppercase shadow-[0_10px_24px_rgba(221,17,16,0.28)] transition-all hover:bg-[#B80D0C] disabled:cursor-not-allowed disabled:opacity-70"
+                    className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-[#DD1110] px-6 py-3.5 font-display text-base font-extrabold tracking-[0.12em] text-white uppercase shadow-[0_10px_24px_rgba(221,17,16,0.28)] transition-all hover:bg-[#B80D0C]"
                   >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>SUBMITTING...</span>
-                      </>
-                    ) : (
-                      <span>SUBMIT REGISTRATION</span>
-                    )}
+                    <QrCode className="h-4 w-4" />
+                    <span>PAY NOW</span>
                   </button>
+
+                  <p className="text-center text-[11px] text-[#6B6156]">
+                    Clicking <strong>Pay Now</strong> opens the official KSTBCA
+                    payment QR code. After payment, enter your UPI ID / UTR and
+                    submit to receive your Unique Registration ID.
+                  </p>
                 </form>
               </>
             )}
           </div>
         </div>
       </div>
+
+      {/* Payment QR Modal */}
+      {showPaymentModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="payment-qr-heading"
+          onClick={() => {
+            if (!isSubmitting) setShowPaymentModal(false);
+          }}
+        >
+          <div
+            className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#171311]/15 bg-white p-5 text-[#171311] shadow-2xl sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[#171311]/10 pb-4">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-[0.16em] text-[#DD1110] uppercase">
+                  <QrCode className="h-3.5 w-3.5" />
+                  <span>STEP 2 OF 2 · COMPLETE PAYMENT</span>
+                </div>
+                <h3
+                  id="payment-qr-heading"
+                  className="mt-1 font-display text-2xl font-extrabold tracking-wide text-[#171311] uppercase"
+                >
+                  SCAN QR TO PAY
+                </h3>
+                <p className="mt-0.5 text-xs text-[#5A5147]">
+                  <strong className="text-[#171311]">{fullName.trim()}</strong> ·{' '}
+                  {category} · {currentLocation} ({effectiveTrialDate})
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setShowPaymentModal(false)}
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#FAF4E6] text-[#171311] transition-colors hover:bg-[#171311]/10 disabled:opacity-50"
+                aria-label="Close payment modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Official QR Code Poster */}
+            <div className="mt-4 overflow-hidden rounded-xl border border-[#171311]/12 bg-[#FAF4E6] p-2.5 text-center">
+              <img
+                src="/images/payment-qr.jpg?v=2"
+                alt="KSTBCA Scan Here For Payment QR Code"
+                className="mx-auto max-h-[340px] w-auto rounded-lg object-contain shadow-sm"
+              />
+              <div className="mt-2.5 flex items-center justify-between gap-2 px-1">
+                <span className="text-[11px] font-medium text-[#5A5147]">
+                  Scan with GPay, PhonePe, Paytm or any UPI app
+                </span>
+                <a
+                  href="/images/payment-qr.jpg"
+                  download="KSTBCA-Payment-QR.jpg"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#171311] px-3 py-1 text-[10px] font-bold tracking-wider text-[#FFF8E8] uppercase transition-colors hover:bg-[#DD1110]"
+                >
+                  <Download className="h-3 w-3" />
+                  <span>Save QR</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Required UPI ID / Transaction UTR Input */}
+            <div className="mt-4">
+              <label
+                htmlFor="upiReference"
+                className="mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-[#171311] uppercase"
+              >
+                UPI ID / TRANSACTION ID (UTR){' '}
+                <span className="text-[#DD1110]">*</span>
+              </label>
+              <input
+                id="upiReference"
+                type="text"
+                value={upiReference}
+                onChange={(e) => {
+                  setUpiReference(e.target.value);
+                  setUpiError(null);
+                }}
+                placeholder="Enter your UPI ID (e.g. name@upi) or 12-digit UTR"
+                disabled={isSubmitting}
+                className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-[#171311] placeholder-[#8C8275] focus:ring-2 focus:ring-[#DD1110]/20 focus:outline-none disabled:opacity-60 ${
+                  upiError
+                    ? 'border-[#DD1110]'
+                    : 'border-[#171311]/15 focus:border-[#DD1110]'
+                }`}
+              />
+              {upiError ? (
+                <p className="mt-1 text-xs text-[#DD1110]">{upiError}</p>
+              ) : (
+                <p className="mt-1 text-[11px] text-[#6B6156]">
+                  Recorded in KSTBCA&apos;s sheet to verify your payment alongside
+                  your Unique Registration ID.
+                </p>
+              )}
+            </div>
+
+            {/* Submission Error Banner */}
+            {submitError && (
+              <div
+                role="alert"
+                className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#DD1110]/25 bg-[#DD1110]/5 p-3 text-xs leading-relaxed text-[#8E0B0B]"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DD1110]" />
+                <div>
+                  <p className="font-semibold">{submitError}</p>
+                  <p className="mt-1 text-[#5A5147]">
+                    Helpdesk:{' '}
+                    <a
+                      href={OFFICIAL_CONTACT.phoneHref}
+                      className="font-semibold text-[#171311] underline"
+                    >
+                      {OFFICIAL_CONTACT.phone}
+                    </a>
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Confirm Payment & Submit */}
+            <div className="mt-5 space-y-2.5">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleConfirmPaymentAndSubmit}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#DD1110] px-5 py-3.5 font-display text-base font-extrabold tracking-[0.1em] text-white uppercase shadow-[0_10px_24px_rgba(221,17,16,0.28)] transition-all hover:bg-[#B80D0C] disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>GENERATING UNIQUE ID...</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>PAYMENT DONE · SUBMIT &amp; GET UNIQUE ID</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setShowPaymentModal(false)}
+                className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#171311]/15 px-4 py-2.5 text-xs font-bold tracking-wider text-[#5A5147] uppercase transition-colors hover:bg-[#FAF4E6] hover:text-[#171311] disabled:opacity-50"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Back to Edit Details</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

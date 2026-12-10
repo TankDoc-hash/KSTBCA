@@ -61,7 +61,7 @@ export function SearchableLocationSelect({
         <span className="flex items-center gap-2.5 truncate">
           <MapPin className="h-4 w-4 shrink-0 text-[#DD1110]" />
           <span className={value ? 'text-[#171311]' : 'text-[#8C8275]'}>
-            {value || 'Search or select your district / city'}
+            {value || 'Select your location'}
           </span>
         </span>
         <ChevronDown
@@ -80,7 +80,7 @@ export function SearchableLocationSelect({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Type Karnataka district or city..."
+              placeholder="Search location..."
               className="w-full bg-transparent text-xs text-[#171311] placeholder-[#8C8275] focus:outline-none"
             />
           </div>
@@ -91,7 +91,7 @@ export function SearchableLocationSelect({
           >
             {filtered.length === 0 ? (
               <li className="px-3.5 py-2.5 text-xs text-[#8C8275]">
-                No matching district found. Choose &ldquo;Other (Specify)&rdquo;.
+                No matching location found.
               </li>
             ) : (
               filtered.map((location) => {

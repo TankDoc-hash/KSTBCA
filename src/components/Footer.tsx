@@ -11,8 +11,8 @@ const FOOTER_SECTION_LINKS = [
   { label: 'Home', id: 'home' },
   { label: 'Trial Registration', id: 'register' },
   { label: 'How Trials Work', id: 'how-it-works' },
-  { label: '3 Official Divisions', id: 'divisions' },
-  { label: 'Federation Cup 2026', id: 'tournament' },
+  { label: 'Championship 2026', id: 'tournament' },
+  { label: 'Core Team & Leadership', id: 'leadership' },
   { label: 'Association History', id: 'history' },
   { label: 'Opportunity Pathway', id: 'pathway' },
   { label: 'FAQs', id: 'faqs' },
@@ -32,8 +32,8 @@ export function Footer({
             <div className="flex items-center gap-3.5">
               <img
                 src="/images/kstbca-logo.png"
-                alt="KSTBCA Crest"
-                className="h-11 w-11 shrink-0 rounded-full border border-[#EAB308]/40 object-cover"
+                alt="KSTBCA Official Crest"
+                className="h-16 w-16 shrink-0 object-contain drop-shadow-md"
               />
               <div>
                 <div className="font-display text-xl leading-tight font-extrabold tracking-wide text-[#FFF8E8]">

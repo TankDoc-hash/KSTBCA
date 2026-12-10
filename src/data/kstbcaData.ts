@@ -54,13 +54,35 @@ export interface MissionPillar {
 export interface LeadershipMember {
   name: string;
   role: string;
+  image: string;
+}
+
+export interface PatronMember {
+  name: string;
+  badge: string;
+  role: string;
+  bio: string;
+  image: string;
 }
 
 export interface TournamentVenue {
   division: string;
   venueName: string;
   location: string;
+  attendance: string;
   highlight: string;
+}
+
+export interface ParticipantExperienceItem {
+  number: string;
+  title: string;
+  description: string;
+}
+
+export interface ConfirmedPartner {
+  name: string;
+  role: string;
+  detail: string;
 }
 
 export interface PathwayStage {
@@ -93,38 +115,19 @@ export const PLAYING_POSITIONS: Exclude<PlayingPosition, ''>[] = [
 ];
 
 export const KARNATAKA_LOCATIONS: string[] = [
-  'Bengaluru Urban',
-  'Bengaluru Rural',
-  'Mysuru',
-  'Mangaluru (Dakshina Kannada)',
-  'Hubballi-Dharwad',
-  'Belagavi',
-  'Kalaburagi',
-  'Ballari',
-  'Davangere',
-  'Shivamogga',
-  'Tumakuru',
-  'Udupi',
-  'Mandya',
+  'Bengaluru',
+  'Mysore',
+  'Mangalore',
+  'Hubli',
+  'Shimoga',
   'Hassan',
-  'Kolar',
-  'Chikkamagaluru',
-  'Chitradurga',
-  'Vijayapura',
-  'Bagalkote',
-  'Bidar',
-  'Raichur',
-  'Koppal',
-  'Gadag',
-  'Haveri',
-  'Karwar (Uttara Kannada)',
-  'Kodagu (Madikeri)',
-  'Chamarajanagar',
-  'Chikkaballapur',
-  'Ramanagara',
-  'Yadgir',
-  'Vijayanagara (Hosapete)',
-  'Other (Specify)',
+  'Belagavi',
+  'Bijapur',
+];
+
+export const BENGALURU_TRIAL_DATES: string[] = [
+  'Sunday, 13 December 2026',
+  'Sunday, 20 December 2026',
 ];
 
 export const EVALUATION_PILLARS: EvaluationPillar[] = [
@@ -221,34 +224,92 @@ export const DIVISIONS: DivisionCard[] = [
   },
 ];
 
+export const OFFICIAL_TOURNAMENT_NAME =
+  "DR. ABDUL HAKEEM MEMORIAL T10 TBCAI MEN'S SENIOR FEDERATION CUP CHAMPIONSHIP 2026 & UNDER-17 BOYS AND GIRLS CHAMPIONSHIPS";
+
 export const TOURNAMENT_INFO = {
-  eyebrow: 'FLAGSHIP NATIONAL TOURNAMENT',
-  title: '3RD DR. ABDUL HAKEEM MEMORIAL',
-  subtitle: 'NATIONAL TENNIS BALL CRICKET T10 FEDERATION CUP 2026',
+  eyebrow: 'OFFICIAL SELECTION FOR NATIONAL CHAMPIONSHIP',
+  title:
+    "DR. ABDUL HAKEEM MEMORIAL T10 TBCAI MEN'S SENIOR FEDERATION CUP CHAMPIONSHIP 2026",
+  companionTitle: '& UNDER-17 BOYS AND GIRLS CHAMPIONSHIPS',
+  fullName: OFFICIAL_TOURNAMENT_NAME,
   dates: '26–29 DECEMBER 2026',
   city: 'BENGALURU, KARNATAKA',
+  selectionNotice:
+    'These KSTBCA selection trials are conducted specifically to select the official Karnataka squads competing in the Dr. Abdul Hakeem Memorial T10 TBCAI Men’s Senior Federation Cup Championship 2026 & Under-17 Boys and Girls Championships.',
   description:
-    'Hosted by the Karnataka State Tennis Ball Cricket Association (KSTBCA), the 3rd Federation Cup brings together top state squads from across India for four days of high-intensity T10 Tennis Ball Cricket—broadcast live on FanCode.',
+    'Hosted in Bengaluru by the Karnataka State Tennis Ball Cricket Association (KSTBCA), this flagship four-day national championship brings together 30 state teams and 600 players from 20+ states for 60 high-intensity T10 Tennis Ball Cricket matches—broadcast live on FanCode.',
   stats: [
     { value: '20+', label: 'PARTICIPATING STATES' },
     { value: '30', label: 'STATE TEAMS' },
     { value: '600', label: 'PLAYERS' },
-    { value: '60', label: 'LIVE MATCHES' },
+    { value: '60', label: 'LIVE MATCHES · 4 DAYS' },
+  ],
+  reachStats: [
+    { value: '75,000+', label: 'PROJECTED DIGITAL VIEWERS' },
+    { value: '2,50,000+', label: 'PROJECTED VIDEO VIEWS' },
+    { value: '10,000+', label: 'PROJECTED ON-GROUND VISITS' },
+  ],
+  competitionCategories: [
+    { number: '01', title: "MEN'S SENIOR" },
+    { number: '02', title: "WOMEN'S SENIOR" },
+    { number: '03', title: 'U-17 BOYS AND GIRLS' },
   ],
   venues: [
     {
-      division: 'SENIOR FEDERATION CUP',
+      division: "MEN'S SENIOR FEDERATION CUP",
       venueName: 'BGS Vijayanagar Ground',
       location: 'Vijayanagar, Bengaluru, Karnataka',
-      highlight: "Hosting Men's Senior national fixtures across 4 match days",
+      attendance: '5,000+ projected spectator visits',
+      highlight:
+        "Hosting Men's Senior national fixtures across 4 match days (700–1,200 daily spectators, up to 2,000 on peak match days).",
     },
     {
-      division: 'U-17 FEDERATION CUP',
+      division: 'UNDER-17 BOYS & GIRLS CHAMPIONSHIPS',
       venueName: 'Cambridge Institute of Technology',
       location: 'KR Puram, Bengaluru, Karnataka',
-      highlight: 'Hosting U-17 Boys & U-17 Girls national competition',
+      attendance: '4,000+ projected spectator visits',
+      highlight:
+        'Hosting the Under-17 Boys and Girls national competition (500–900 daily spectators, up to 1,500 on peak days).',
     },
   ] as TournamentVenue[],
+  experiencePillars: [
+    {
+      number: '01',
+      title: 'NATIONAL COMPETITION',
+      description:
+        'A shared platform for state teams to test their game and represent Karnataka on a national T10 stage.',
+    },
+    {
+      number: '02',
+      title: 'SPORTSMANSHIP',
+      description:
+        'A setting that places respect, fair play, and shared purpose at the centre of every match.',
+    },
+    {
+      number: '03',
+      title: 'NEW CONNECTIONS',
+      description:
+        'An opportunity for players, officials, coaches, and supporters from 20+ states to connect through the game.',
+    },
+  ] as ParticipantExperienceItem[],
+  confirmedPartners: [
+    {
+      name: 'FanCode',
+      role: 'Confirmed Streaming Partner',
+      detail: 'Live Streaming, Ball-by-Ball Live Scores, Fixtures & Match Highlights',
+    },
+    {
+      name: 'Cambridge Group of Institutions',
+      role: 'Event & U-17 Venue Partner',
+      detail: 'KR Puram, Bengaluru — Official Host Venue for U-17 Championships',
+    },
+    {
+      name: 'ODA Digital (ODA Enterprises)',
+      role: 'Event & Digital Partner',
+      detail: 'Branding, Pre-Event Campaigns, Match-Day Updates & Highlights',
+    },
+  ] as ConfirmedPartner[],
   broadcastFeatures: [
     'Live Streaming on FanCode',
     'Ball-by-Ball Live Scores',
@@ -257,19 +318,19 @@ export const TOURNAMENT_INFO = {
   ],
   participatingStates: [
     'Karnataka',
-    'Goa',
-    'Telangana',
-    'Andhra Pradesh',
-    'Punjab',
-    'Haryana',
-    'Uttar Pradesh',
     'Uttarakhand',
+    'Uttar Pradesh',
+    'Punjab',
+    'Telangana',
     'Madhya Pradesh',
+    'Jharkhand',
     'Himachal Pradesh',
     'Jammu & Kashmir',
-    'Bihar',
-    'Jharkhand',
+    'Goa',
+    'Haryana',
     'Chhattisgarh',
+    'Bihar',
+    'Andhra Pradesh',
     'Assam',
   ],
 };
@@ -330,7 +391,8 @@ export const ASSOCIATION_MILESTONES: MilestoneItem[] = [
   },
   {
     year: '2026',
-    title: '3RD NATIONAL T10 FEDERATION CUP, BENGALURU',
+    title:
+      "DR. ABDUL HAKEEM MEMORIAL T10 TBCAI MEN'S SENIOR FEDERATION CUP & U-17 CHAMPIONSHIPS",
     description:
       'Hosting 30 state teams and 600 players from 20+ states in Bengaluru (26–29 Dec 2026) with live broadcast on FanCode.',
     highlight: true,
@@ -338,12 +400,40 @@ export const ASSOCIATION_MILESTONES: MilestoneItem[] = [
 ];
 
 export const LEADERSHIP_TEAM: LeadershipMember[] = [
-  { name: 'Aabid Husen Hakeem', role: 'President' },
-  { name: 'Shaheeda Begum', role: 'General Secretary' },
-  { name: 'Nithin', role: 'Vice President' },
-  { name: 'Rohit Mahesh', role: 'General Secretary' },
-  { name: 'Dr. Ashok Kumar Jadhav', role: 'Head of Technical Committee' },
+  {
+    name: 'Aabid Husen Hakeem',
+    role: 'President',
+    image: '/images/leadership/aabid-husen-hakeem.jpg',
+  },
+  {
+    name: 'Shaheeda Begum',
+    role: 'General Secretary',
+    image: '/images/leadership/shaheeda-begum.jpg?v=2',
+  },
+  {
+    name: 'Nithin',
+    role: 'Vice President',
+    image: '/images/leadership/nithin.jpg',
+  },
+  {
+    name: 'Rohit Mahesh',
+    role: 'General Secretary',
+    image: '/images/leadership/rohit-mahesh.jpg',
+  },
+  {
+    name: 'Dr. Ashok Kumar Jadhav',
+    role: 'Head of Technical Committee',
+    image: '/images/leadership/dr-ashok-kumar-jadhav.jpg',
+  },
 ];
+
+export const PATRON_MEMBER: PatronMember = {
+  name: 'Brijesh Patel',
+  badge: 'DISTINGUISHED CRICKET PATRON',
+  role: 'Former Indian Cricketer · Former IPL Governing Council Chairman',
+  bio: 'An iconic figure in Karnataka and Indian cricket administration, inspiring disciplined grassroots pathways and national sporting standards for emerging cricketers across Karnataka.',
+  image: '/images/leadership/brijesh-patel.jpg',
+};
 
 export const HERITAGE_HIGHLIGHTS: HeritageCard[] = [
   {
@@ -362,9 +452,9 @@ export const HERITAGE_HIGHLIGHTS: HeritageCard[] = [
   },
   {
     badge: '26–29 DEC 2026 · BENGALURU',
-    title: '3RD FEDERATION CUP STAGE',
+    title: 'NATIONAL CHAMPIONSHIP STAGE',
     description:
-      '3rd Dr. Abdul Hakeem Memorial National T10 Federation Cup bringing 20+ states, 30 teams, and 600 players to Bengaluru.',
+      "Dr. Abdul Hakeem Memorial T10 TBCAI Men's Senior Federation Cup Championship 2026 & Under-17 Boys and Girls Championships — 20+ states, 30 teams, and 600 players.",
     image: '/images/heritage-federation-cup.jpg',
   },
 ];
@@ -390,10 +480,10 @@ export const PATHWAY_STAGES: PathwayStage[] = [
   },
   {
     level: 'LEVEL 3',
-    tag: 'FEDERATION CUP · DEC 2026',
+    tag: 'T10 TBCAI · DEC 2026',
     title: 'NATIONAL COMPETITION',
     description:
-      'Step onto the national T10 stage in Bengaluru against 30 state teams from 20+ states, streamed live on FanCode.',
+      "Step onto the national stage in Bengaluru at the Dr. Abdul Hakeem Memorial T10 TBCAI Men's Senior Federation Cup & Under-17 Championships against 30 state teams, streamed live on FanCode.",
     stageLabel: 'STAGE 03',
     footerLabel: 'NEXT STAGE',
   },
@@ -430,9 +520,10 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     id: 'federation-cup-connection',
-    question: '4. WHAT IS THE 3RD DR. ABDUL HAKEEM MEMORIAL FEDERATION CUP 2026?',
+    question:
+      "4. WHICH TOURNAMENT ARE THESE SELECTION TRIALS FOR?",
     answer:
-      "It is KSTBCA's flagship national T10 Tennis Ball Cricket tournament hosted in Bengaluru from 26–29 December 2026, featuring 30 state teams and 600 players from 20+ states across BGS Vijayanagar Ground (Senior) and Cambridge Institute of Technology, KR Puram (U-17), with live streaming on FanCode.",
+      "These official KSTBCA selection trials are conducted to select Karnataka squads for the Dr. Abdul Hakeem Memorial T10 TBCAI Men's Senior Federation Cup Championship 2026 & Under-17 Boys and Girls Championships in Bengaluru (26–29 December 2026), featuring 30 state teams and 600 players from 20+ states across BGS Vijayanagar Ground (Senior) and Cambridge Institute of Technology, KR Puram (U-17), with live streaming on FanCode.",
   },
   {
     id: 'what-happens',
@@ -448,93 +539,67 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
 ];
 
-export interface GalleryPhoto {
+export interface GalleryImageItem {
   id: string;
-  title: string;
-  caption: string;
-  category: 'Tournaments & Trophies' | 'Trials & Matches' | 'Team & Heritage';
-  year: string;
-  location: string;
   image: string;
+  alt: string;
 }
 
-export const GALLERY_CATEGORIES: Array<'All' | GalleryPhoto['category']> = [
-  'All',
-  'Tournaments & Trophies',
-  'Trials & Matches',
-  'Team & Heritage',
-];
-
-export const GALLERY_PHOTOS: GalleryPhoto[] = [
+export const GALLERY_IMAGES: GalleryImageItem[] = [
   {
-    id: 'goa-national-runners-up',
-    title: 'All-India National T10 Championship — Runners-Up',
-    caption:
-      'Karnataka State Tennis Ball Cricket squad celebrating a podium finish as Runners-Up at the National T10 Championship in Goa.',
-    category: 'Tournaments & Trophies',
-    year: '2025',
-    location: 'Goa',
-    image: '/images/heritage-runners-up.jpg',
+    id: 'kstbca-01',
+    image: '/images/gallery/kstbca-01.jpg',
+    alt: 'KSTBCA Karnataka squad at T10 All India Tennis Ball Cricket Championship 2025',
   },
   {
-    id: 'karnataka-trophy-squad',
-    title: 'Karnataka State Squad on the National Stage',
-    caption:
-      'Players, coaches, and KSTBCA officials representing Karnataka with medals and championship honours at the All-India Tennis Ball Cricket Championship.',
-    category: 'Team & Heritage',
-    year: '2025',
-    location: 'All-India Championship',
-    image: '/images/karnataka-trophy-team.jpg',
+    id: 'kstbca-02',
+    image: '/images/gallery/kstbca-02.jpg',
+    alt: 'KSTBCA championship victory celebration with trophies and garlands',
   },
   {
-    id: 'federation-cup-bengaluru',
-    title: 'Federation Cup — Floodlit National Stage',
-    caption:
-      'Teams from across India coming together under lights in Bengaluru for the flagship Dr. Abdul Hakeem Memorial National T10 Federation Cup.',
-    category: 'Tournaments & Trophies',
-    year: '2026',
-    location: 'Bengaluru, Karnataka',
-    image: '/images/heritage-federation-cup.jpg',
+    id: 'kstbca-03',
+    image: '/images/gallery/kstbca-03.jpg',
+    alt: 'Karnataka players holding XXV Federation Cup Runner-Up trophy',
   },
   {
-    id: 'grassroots-district-trials',
-    title: 'District Grassroots Trials & Community Cricket',
-    caption:
-      'Discovering Tennis Ball Cricket talent from rural and urban communities across Karnataka since 2013.',
-    category: 'Team & Heritage',
-    year: '2024',
-    location: 'Karnataka Districts',
-    image: '/images/heritage-grassroots.jpg',
+    id: 'kstbca-04',
+    image: '/images/gallery/kstbca-04.jpg',
+    alt: 'KSTBCA team lined up on the ground in official jerseys',
   },
   {
-    id: 'mens-senior-trials-action',
-    title: "Men's Senior T10 Selection Trial Action",
-    caption:
-      'Power-hitting and high-tempo T10 match simulation during official KSTBCA Senior selection trials.',
-    category: 'Trials & Matches',
-    year: '2025',
-    location: 'Bengaluru, Karnataka',
-    image: '/images/mens-senior.jpg',
+    id: 'kstbca-05',
+    image: '/images/gallery/kstbca-05.jpg',
+    alt: 'T10 All India Tennis Ball Cricket Championship 2025 presentation ceremony',
   },
   {
-    id: 'u17-boys-pathway',
-    title: 'U-17 Boys Junior Pathway Showcase',
-    caption:
-      'Emerging under-17 Karnataka batters displaying composure and strokeplay at KSTBCA youth selection camps.',
-    category: 'Trials & Matches',
-    year: '2025',
-    location: 'Bengaluru, Karnataka',
-    image: '/images/u17-boys.jpg',
+    id: 'kstbca-06',
+    image: '/images/gallery/kstbca-06.jpg',
+    alt: 'Participating teams and KSTBCA officials group photograph on field',
   },
   {
-    id: 'u17-girls-pathway',
-    title: 'U-17 Girls Selection Camp',
-    caption:
-      'Talented under-17 girls from across Karnataka competing for state squad spots in organised T10 Tennis Ball Cricket.',
-    category: 'Trials & Matches',
-    year: '2025',
-    location: 'Bengaluru, Karnataka',
-    image: '/images/u17-girls.jpg',
+    id: 'kstbca-07',
+    image: '/images/gallery/kstbca-07.jpg',
+    alt: 'Kannada Prabha coverage of Karnataka advancing to quarterfinals',
+  },
+  {
+    id: 'kstbca-08',
+    image: '/images/gallery/kstbca-08.jpg',
+    alt: 'Press coverage of Karnataka strong opening wins at National T10 Championship',
+  },
+  {
+    id: 'kstbca-09',
+    image: '/images/gallery/kstbca-09.jpg',
+    alt: 'Kannada Prabha coverage of Karnataka Runners-Up finish at Goa Nationals',
+  },
+  {
+    id: 'kstbca-10',
+    image: '/images/gallery/kstbca-10.jpg',
+    alt: 'KSTBCA archival tournament collage',
+  },
+  {
+    id: 'kstbca-11',
+    image: '/images/gallery/kstbca-11.jpg',
+    alt: 'KSTBCA Memorandum of Association and Rules archival cover',
   },
 ];
 
