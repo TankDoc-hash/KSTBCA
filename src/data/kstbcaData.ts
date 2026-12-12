@@ -123,11 +123,29 @@ export const KARNATAKA_LOCATIONS: string[] = [
   'Hassan',
   'Belagavi',
   'Bijapur',
+  'Bagalkot',
 ];
 
-export const BENGALURU_TRIAL_DATES: string[] = [
-  'Sunday, 13 December 2026',
-  'Sunday, 20 December 2026',
+export const LOCATION_TRIAL_DATES: Record<string, string[]> = {
+  Bengaluru: ['Sunday, 13 December 2026', 'Sunday, 20 December 2026'],
+  Bijapur: ['Wednesday, 16 December 2026'],
+  Bagalkot: ['Saturday, 19 December 2026'],
+  Shimoga: ['Sunday, 20 December 2026'],
+};
+
+export const BENGALURU_TRIAL_DATES: string[] = LOCATION_TRIAL_DATES.Bengaluru;
+
+export const INFLUENCER_COUPON_CODES: string[] = [
+  'KST101',
+  'KST102',
+  'KST103',
+  'KST104',
+  'KST105',
+  'KST106',
+  'KST107',
+  'KST108',
+  'KST109',
+  'KST110',
 ];
 
 export const EVALUATION_PILLARS: EvaluationPillar[] = [

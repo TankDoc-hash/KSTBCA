@@ -38,7 +38,11 @@ export function App() {
   const openGallery = () => {
     setActivePage('gallery');
     if (window.location.hash !== '#gallery') {
-      window.history.pushState(null, '', '#gallery');
+      window.history.pushState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}#gallery`,
+      );
     }
   };
 
@@ -54,14 +58,15 @@ export function App() {
       }
     };
 
+    const nextUrl = `${window.location.pathname}${window.location.search}#${sectionId}`;
     if (activePage !== 'home') {
       setActivePage('home');
-      window.history.pushState(null, '', `#${sectionId}`);
+      window.history.pushState(null, '', nextUrl);
       requestAnimationFrame(() => {
         setTimeout(scrollNow, 40);
       });
     } else {
-      window.history.replaceState(null, '', `#${sectionId}`);
+      window.history.replaceState(null, '', nextUrl);
       scrollNow();
     }
   };

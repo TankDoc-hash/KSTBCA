@@ -17,6 +17,7 @@ export interface PlayerRegistrationPayload {
   privacyConsent: boolean;
   paymentStatus: string;
   upiReference: string;
+  couponCode: string;
   source: string;
 }
 

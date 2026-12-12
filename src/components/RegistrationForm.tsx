@@ -12,11 +12,13 @@ import {
   Loader2,
   QrCode,
   ShieldAlert,
+  Ticket,
   UserCheck,
   X,
 } from 'lucide-react';
 import {
-  BENGALURU_TRIAL_DATES,
+  INFLUENCER_COUPON_CODES,
+  LOCATION_TRIAL_DATES,
   OFFICIAL_CONTACT,
   PLAYING_POSITIONS,
   SELECTION_CATEGORIES,
@@ -44,10 +46,40 @@ interface FormErrors {
   trialDate?: string;
   selectionCategory?: string;
   emailAddress?: string;
+  couponCode?: string;
   parentGuardianName?: string;
   parentGuardianPhone?: string;
   parentGuardianConsent?: string;
   privacyConsent?: string;
+}
+
+function extractCouponFromUrl(): string {
+  if (typeof window === 'undefined') return '';
+
+  const readParams = (queryString: string): string => {
+    if (!queryString) return '';
+    const params = new URLSearchParams(queryString);
+    for (const [key, value] of params.entries()) {
+      const k = key.toLowerCase();
+      if (k === 'coupon' || k === 'ref' || k === 'code') {
+        const cleaned = value.trim().replace(/\s+/g, '').slice(0, 20).toUpperCase();
+        if (cleaned) return cleaned;
+      }
+    }
+    return '';
+  };
+
+  // Check standard query string (?coupon=KST101)
+  const fromSearch = readParams(window.location.search);
+  if (fromSearch) return fromSearch;
+
+  // Also check query attached after hash (/#register?coupon=KST101)
+  const hashQueryIndex = window.location.hash.indexOf('?');
+  if (hashQueryIndex !== -1) {
+    return readParams(window.location.hash.slice(hashQueryIndex + 1));
+  }
+
+  return '';
 }
 
 export function RegistrationForm({
@@ -63,6 +95,7 @@ export function RegistrationForm({
   const [category, setCategory] = useState<SelectionCategory | ''>(selectedCategory);
   const [playingPosition, setPlayingPosition] = useState<PlayingPosition>('');
   const [emailAddress, setEmailAddress] = useState('');
+  const [couponCode, setCouponCode] = useState<string>(extractCouponFromUrl);
   const [parentGuardianName, setParentGuardianName] = useState('');
   const [parentGuardianPhone, setParentGuardianPhone] = useState('');
   const [parentGuardianConsent, setParentGuardianConsent] = useState(false);
@@ -85,6 +118,22 @@ export function RegistrationForm({
   }, [selectedCategory]);
 
   useEffect(() => {
+    const syncUrlCoupon = () => {
+      const fromUrl = extractCouponFromUrl();
+      if (fromUrl) {
+        setCouponCode(fromUrl);
+        setErrors((prev) => ({ ...prev, couponCode: undefined }));
+      }
+    };
+    window.addEventListener('popstate', syncUrlCoupon);
+    window.addEventListener('hashchange', syncUrlCoupon);
+    return () => {
+      window.removeEventListener('popstate', syncUrlCoupon);
+      window.removeEventListener('hashchange', syncUrlCoupon);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!showPaymentModal) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -97,8 +146,23 @@ export function RegistrationForm({
   }, [showPaymentModal, isSubmitting]);
 
   const isMinorDivision = category === 'U-17 Boys' || category === 'U-17 Girls';
-  const isBengaluru = currentLocation === 'Bengaluru';
-  const effectiveTrialDate = isBengaluru ? trialDate : currentLocation ? 'TBD' : '';
+  const locationDates = currentLocation
+    ? (LOCATION_TRIAL_DATES[currentLocation] ?? [])
+    : [];
+  const hasScheduledDates = locationDates.length > 0;
+  const effectiveTrialDate = hasScheduledDates
+    ? trialDate
+    : currentLocation
+      ? 'TBD'
+      : '';
+  const normalizedCouponCode = couponCode
+    .trim()
+    .replace(/\s+/g, '')
+    .slice(0, 20)
+    .toUpperCase();
+  const isCouponValid =
+    normalizedCouponCode !== '' &&
+    INFLUENCER_COUPON_CODES.includes(normalizedCouponCode);
 
   const handleLocationChange = (loc: string) => {
     setCurrentLocation(loc);
@@ -107,10 +171,14 @@ export function RegistrationForm({
       currentLocation: undefined,
       trialDate: undefined,
     }));
-    if (loc === 'Bengaluru') {
-      // Let player explicitly choose Sunday 13th Dec or Sunday 20th Dec
+    const datesForLocation = loc ? (LOCATION_TRIAL_DATES[loc] ?? []) : [];
+    if (datesForLocation.length === 1) {
+      // Single confirmed trial date (e.g. Bijapur, Bagalkot, Shimoga) — auto-select it
+      setTrialDate(datesForLocation[0]);
+    } else if (datesForLocation.length > 1) {
+      // Multiple trial dates (e.g. Bengaluru) — let player explicitly choose
       setTrialDate((prev) =>
-        BENGALURU_TRIAL_DATES.includes(prev) ? prev : '',
+        datesForLocation.includes(prev) ? prev : '',
       );
     } else if (loc) {
       setTrialDate('TBD');
@@ -141,8 +209,8 @@ export function RegistrationForm({
     if (!currentLocation) {
       next.currentLocation = 'Please select your location.';
     }
-    if (isBengaluru && !BENGALURU_TRIAL_DATES.includes(trialDate)) {
-      next.trialDate = 'Please select your preferred Bengaluru trial date.';
+    if (hasScheduledDates && !locationDates.includes(trialDate)) {
+      next.trialDate = `Please select your preferred ${currentLocation} trial date.`;
     }
     if (!category) {
       next.selectionCategory = 'Please select a trial category.';
@@ -152,6 +220,10 @@ export function RegistrationForm({
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress.trim())
     ) {
       next.emailAddress = 'Enter a valid email address or leave it blank.';
+    }
+    if (normalizedCouponCode && !isCouponValid) {
+      next.couponCode =
+        'Invalid coupon code. Please enter a valid code or leave it blank.';
     }
     if (isMinorDivision) {
       if (parentGuardianName.trim().length < 2) {
@@ -212,14 +284,12 @@ export function RegistrationForm({
       trialDate: effectiveTrialDate,
     });
 
-    const sourceTag = `kstbca-landing-page | Date: ${effectiveTrialDate} | Paid via QR | UPI: ${cleanUpi}`;
-
     const payload: PlayerRegistrationPayload = {
       submittedAt: new Date().toISOString(),
       fullName: fullName.trim(),
       mobileNumber: `+91${mobileNumber.replace(/\D/g, '')}`,
       currentLocation,
-      // Also populated with effectiveTrialDate for seamless backwards compatibility with existing Sheet column 7
+      // Also populated with effectiveTrialDate for seamless backwards compatibility
       otherLocation: effectiveTrialDate,
       trialDate: effectiveTrialDate,
       selectionCategory: category,
@@ -234,7 +304,8 @@ export function RegistrationForm({
       privacyConsent,
       paymentStatus: 'QR Payment Completed',
       upiReference: cleanUpi,
-      source: sourceTag,
+      couponCode: normalizedCouponCode,
+      source: 'kstbca-landing-page',
     };
 
     const result = await submitPlayerRegistration(payload);
@@ -280,6 +351,7 @@ export function RegistrationForm({
     setTrialDate('');
     setPlayingPosition('');
     setEmailAddress('');
+    setCouponCode('');
     setParentGuardianName('');
     setParentGuardianPhone('');
     setParentGuardianConsent(false);
@@ -450,6 +522,16 @@ export function RegistrationForm({
                       {upiReference.trim()}
                     </div>
                   </div>
+                  {normalizedCouponCode && (
+                    <div className="col-span-2 border-t border-[#171311]/10 pt-2">
+                      <div className="text-[10px] font-bold tracking-wider text-[#6B6156] uppercase">
+                        COUPON / REFERRAL CODE
+                      </div>
+                      <div className="mt-0.5 font-bold text-[#DD1110]">
+                        {normalizedCouponCode}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <p className="mx-auto mt-4 max-w-md text-xs leading-relaxed text-[#5A5147]">
@@ -621,10 +703,16 @@ export function RegistrationForm({
                           dates.
                         </span>
                       </div>
-                    ) : isBengaluru ? (
+                    ) : hasScheduledDates ? (
                       <div>
-                        <div className="grid gap-2.5 sm:grid-cols-2">
-                          {BENGALURU_TRIAL_DATES.map((dateOption) => {
+                        <div
+                          className={`grid gap-2.5 ${
+                            locationDates.length > 1
+                              ? 'sm:grid-cols-2'
+                              : 'grid-cols-1'
+                          }`}
+                        >
+                          {locationDates.map((dateOption) => {
                             const selected = trialDate === dateOption;
                             return (
                               <button
@@ -859,37 +947,98 @@ export function RegistrationForm({
                     </div>
                   )}
 
-                  {/* Email Address */}
-                  <div>
-                    <label
-                      htmlFor="emailAddress"
-                      className="mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-[#171311] uppercase"
-                    >
-                      EMAIL ADDRESS{' '}
-                      <span className="font-normal text-[#8C8275] normal-case">
-                        (Optional)
-                      </span>
-                    </label>
-                    <input
-                      id="emailAddress"
-                      type="email"
-                      value={emailAddress}
-                      onChange={(e) => {
-                        setEmailAddress(e.target.value);
-                        setErrors((prev) => ({ ...prev, emailAddress: undefined }));
-                      }}
-                      placeholder="name@example.com"
-                      className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-[#171311] placeholder-[#8C8275] focus:ring-2 focus:ring-[#DD1110]/20 focus:outline-none ${
-                        errors.emailAddress
-                          ? 'border-[#DD1110]'
-                          : 'border-[#171311]/15 focus:border-[#DD1110]'
-                      }`}
-                    />
-                    {errors.emailAddress && (
-                      <p className="mt-1 text-xs text-[#DD1110]">
-                        {errors.emailAddress}
-                      </p>
-                    )}
+                  {/* Email Address + Coupon / Referral Code */}
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="emailAddress"
+                        className="mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-[#171311] uppercase"
+                      >
+                        EMAIL ADDRESS{' '}
+                        <span className="font-normal text-[#8C8275] normal-case">
+                          (Optional)
+                        </span>
+                      </label>
+                      <input
+                        id="emailAddress"
+                        type="email"
+                        value={emailAddress}
+                        onChange={(e) => {
+                          setEmailAddress(e.target.value);
+                          setErrors((prev) => ({
+                            ...prev,
+                            emailAddress: undefined,
+                          }));
+                        }}
+                        placeholder="name@example.com"
+                        className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-[#171311] placeholder-[#8C8275] focus:ring-2 focus:ring-[#DD1110]/20 focus:outline-none ${
+                          errors.emailAddress
+                            ? 'border-[#DD1110]'
+                            : 'border-[#171311]/15 focus:border-[#DD1110]'
+                        }`}
+                      />
+                      {errors.emailAddress && (
+                        <p className="mt-1 text-xs text-[#DD1110]">
+                          {errors.emailAddress}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="couponCode"
+                        className="mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-[#171311] uppercase"
+                      >
+                        COUPON / REFERRAL CODE{' '}
+                        <span className="font-normal text-[#8C8275] normal-case">
+                          (Optional)
+                        </span>
+                      </label>
+                      <div className="relative">
+                        <Ticket
+                          className={`pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 ${
+                            isCouponValid ? 'text-emerald-600' : 'text-[#8C8275]'
+                          }`}
+                        />
+                        <input
+                          id="couponCode"
+                          type="text"
+                          maxLength={20}
+                          value={couponCode}
+                          onChange={(e) => {
+                            setCouponCode(e.target.value.toUpperCase());
+                            setErrors((prev) => ({
+                              ...prev,
+                              couponCode: undefined,
+                            }));
+                          }}
+                          placeholder="Enter code (if any)"
+                          className={`w-full rounded-lg border bg-white py-2.5 pr-9 pl-9 text-sm font-medium tracking-wide text-[#171311] uppercase placeholder-[#8C8275] placeholder:font-normal placeholder:tracking-normal placeholder:normal-case focus:ring-2 focus:outline-none ${
+                            errors.couponCode
+                              ? 'border-[#DD1110] focus:border-[#DD1110] focus:ring-[#DD1110]/20'
+                              : isCouponValid
+                                ? 'border-emerald-600 focus:border-emerald-600 focus:ring-emerald-600/20'
+                                : 'border-[#171311]/15 focus:border-[#DD1110] focus:ring-[#DD1110]/20'
+                          }`}
+                        />
+                        {isCouponValid && (
+                          <Check className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-emerald-600" />
+                        )}
+                      </div>
+                      {errors.couponCode ? (
+                        <p className="mt-1 text-xs text-[#DD1110]">
+                          {errors.couponCode}
+                        </p>
+                      ) : isCouponValid ? (
+                        <p className="mt-1 text-[11px] font-semibold text-emerald-700">
+                          Valid referral code applied ({normalizedCouponCode}).
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-[11px] text-[#6B6156]">
+                          Optional — enter a referral code if shared with you.
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   {/* Privacy & Terms Checkbox */}
@@ -987,6 +1136,15 @@ export function RegistrationForm({
                 <p className="mt-0.5 text-xs text-[#5A5147]">
                   <strong className="text-[#171311]">{fullName.trim()}</strong> ·{' '}
                   {category} · {currentLocation} ({effectiveTrialDate})
+                  {normalizedCouponCode && (
+                    <>
+                      {' '}
+                      · Coupon:{' '}
+                      <strong className="text-[#DD1110]">
+                        {normalizedCouponCode}
+                      </strong>
+                    </>
+                  )}
                 </p>
               </div>
               <button
