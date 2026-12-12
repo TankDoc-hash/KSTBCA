@@ -10,6 +10,7 @@ import {
   Download,
   Info,
   Loader2,
+  Lock,
   QrCode,
   ShieldAlert,
   Ticket,
@@ -95,6 +96,10 @@ export function RegistrationForm({
   const [category, setCategory] = useState<SelectionCategory | ''>(selectedCategory);
   const [playingPosition, setPlayingPosition] = useState<PlayingPosition>('');
   const [emailAddress, setEmailAddress] = useState('');
+  const [lockedUrlCoupon, setLockedUrlCoupon] = useState<string>(() => {
+    const code = extractCouponFromUrl();
+    return INFLUENCER_COUPON_CODES.includes(code) ? code : '';
+  });
   const [couponCode, setCouponCode] = useState<string>(extractCouponFromUrl);
   const [parentGuardianName, setParentGuardianName] = useState('');
   const [parentGuardianPhone, setParentGuardianPhone] = useState('');
@@ -121,6 +126,8 @@ export function RegistrationForm({
     const syncUrlCoupon = () => {
       const fromUrl = extractCouponFromUrl();
       if (fromUrl) {
+        const isValidUrlCode = INFLUENCER_COUPON_CODES.includes(fromUrl);
+        setLockedUrlCoupon(isValidUrlCode ? fromUrl : '');
         setCouponCode(fromUrl);
         setErrors((prev) => ({ ...prev, couponCode: undefined }));
       }
@@ -155,7 +162,9 @@ export function RegistrationForm({
     : currentLocation
       ? 'TBD'
       : '';
-  const normalizedCouponCode = couponCode
+  const isCouponLocked = lockedUrlCoupon !== '';
+  const effectiveCouponInput = isCouponLocked ? lockedUrlCoupon : couponCode;
+  const normalizedCouponCode = effectiveCouponInput
     .trim()
     .replace(/\s+/g, '')
     .slice(0, 20)
@@ -351,7 +360,7 @@ export function RegistrationForm({
     setTrialDate('');
     setPlayingPosition('');
     setEmailAddress('');
-    setCouponCode('');
+    setCouponCode(lockedUrlCoupon);
     setParentGuardianName('');
     setParentGuardianPhone('');
     setParentGuardianConsent(false);
@@ -991,7 +1000,7 @@ export function RegistrationForm({
                       >
                         COUPON / REFERRAL CODE{' '}
                         <span className="font-normal text-[#8C8275] normal-case">
-                          (Optional)
+                          {isCouponLocked ? '(Applied via link)' : '(Optional)'}
                         </span>
                       </label>
                       <div className="relative">
@@ -1004,8 +1013,12 @@ export function RegistrationForm({
                           id="couponCode"
                           type="text"
                           maxLength={20}
-                          value={couponCode}
+                          value={effectiveCouponInput}
+                          readOnly={isCouponLocked}
+                          disabled={isCouponLocked}
+                          aria-readonly={isCouponLocked}
                           onChange={(e) => {
+                            if (isCouponLocked) return;
                             setCouponCode(e.target.value.toUpperCase());
                             setErrors((prev) => ({
                               ...prev,
@@ -1013,21 +1026,31 @@ export function RegistrationForm({
                             }));
                           }}
                           placeholder="Enter code (if any)"
-                          className={`w-full rounded-lg border bg-white py-2.5 pr-9 pl-9 text-sm font-medium tracking-wide text-[#171311] uppercase placeholder-[#8C8275] placeholder:font-normal placeholder:tracking-normal placeholder:normal-case focus:ring-2 focus:outline-none ${
-                            errors.couponCode
-                              ? 'border-[#DD1110] focus:border-[#DD1110] focus:ring-[#DD1110]/20'
-                              : isCouponValid
-                                ? 'border-emerald-600 focus:border-emerald-600 focus:ring-emerald-600/20'
-                                : 'border-[#171311]/15 focus:border-[#DD1110] focus:ring-[#DD1110]/20'
+                          className={`w-full rounded-lg border py-2.5 pr-9 pl-9 text-sm font-medium tracking-wide uppercase placeholder-[#8C8275] placeholder:font-normal placeholder:tracking-normal placeholder:normal-case focus:ring-2 focus:outline-none ${
+                            isCouponLocked
+                              ? 'cursor-not-allowed border-emerald-600/60 bg-[#FAF4E6]/80 font-bold text-[#171311] select-none'
+                              : errors.couponCode
+                                ? 'border-[#DD1110] bg-white text-[#171311] focus:border-[#DD1110] focus:ring-[#DD1110]/20'
+                                : isCouponValid
+                                  ? 'border-emerald-600 bg-white text-[#171311] focus:border-emerald-600 focus:ring-emerald-600/20'
+                                  : 'border-[#171311]/15 bg-white text-[#171311] focus:border-[#DD1110] focus:ring-[#DD1110]/20'
                           }`}
                         />
-                        {isCouponValid && (
-                          <Check className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-emerald-600" />
+                        {isCouponLocked ? (
+                          <Lock className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-emerald-700" />
+                        ) : (
+                          isCouponValid && (
+                            <Check className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-emerald-600" />
+                          )
                         )}
                       </div>
                       {errors.couponCode ? (
                         <p className="mt-1 text-xs text-[#DD1110]">
                           {errors.couponCode}
+                        </p>
+                      ) : isCouponLocked ? (
+                        <p className="mt-1 text-[11px] font-semibold text-emerald-700">
+                          Locked via referral link ({lockedUrlCoupon}).
                         </p>
                       ) : isCouponValid ? (
                         <p className="mt-1 text-[11px] font-semibold text-emerald-700">
